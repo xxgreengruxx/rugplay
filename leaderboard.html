@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leaderboard – Rugplay</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+
+<nav class="nav">
+  <a class="nav-logo" href="index.html"><span class="nav-logo-icon">📈</span>Rugplay</a>
+  <div class="nav-links">
+    <a class="nav-link" href="index.html">Market</a>
+    <a class="nav-link" href="create.html">Create</a>
+    <a class="nav-link active" href="leaderboard.html">Leaderboard</a>
+    <a class="nav-link" href="profile.html">Profile</a>
+  </div>
+  <div class="nav-right">
+    <div class="nav-balance">Balance: <span id="nav-balance-val">—</span></div>
+    <div class="nav-user" id="nav-user-btn" style="display:none" onclick="location.href='profile.html'">
+      <span>👤</span><span id="nav-username">—</span>
+    </div>
+    <button class="btn btn-ghost btn-sm" id="nav-login-btn" onclick="openAuthModal()">Sign In</button>
+  </div>
+</nav>
+
+<main class="container page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">🏆 Leaderboard</h1>
+      <div class="page-subtitle">Top traders by net worth (balance + holdings value)</div>
+    </div>
+    <div class="conn-status">
+      <div class="conn-dot live"></div>
+      <span class="conn-text" style="font-size:0.7rem">LIVE UPDATES</span>
+    </div>
+  </div>
+
+  <!-- Summary stats -->
+  <div class="stats-grid" style="margin-bottom:2rem">
+    <div class="stat-card">
+      <div class="stat-label">Total Players</div>
+      <div class="stat-value" id="lb-total-players">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Virtual Wealth</div>
+      <div class="stat-value" id="lb-total-wealth">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">#1 Player</div>
+      <div class="stat-value" id="lb-top-player" style="font-size:1.1rem">—</div>
+      <div class="stat-change" id="lb-top-worth">—</div>
+    </div>
+  </div>
+
+  <div class="two-col" style="align-items:start">
+
+    <!-- Leaderboard table -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Net Worth Rankings</span>
+        <div class="dot"></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Trader</th>
+              <th>Net Worth</th>
+              <th>Cash</th>
+              <th>Member Since</th>
+            </tr>
+          </thead>
+          <tbody id="lb-body">
+            <tr><td colspan="5" style="text-align:center;padding:3rem">
+              <span class="spinner"></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Top Coins -->
+    <div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🔥 Top Coins by Volume</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Coin</th>
+                <th>Price</th>
+                <th>24h</th>
+                <th>Volume</th>
+                <th>Creator</th>
+              </tr>
+            </thead>
+            <tbody id="top-coins-body">
+              <tr><td colspan="6" style="text-align:center;padding:2rem">
+                <span class="spinner"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Rules -->
+      <div class="card" style="margin-top:1rem">
+        <div class="card-header"><span class="card-title">How Rankings Work</span></div>
+        <div style="font-size:0.78rem;color:var(--text-dim);line-height:1.8">
+          <div style="margin-bottom:0.5rem">
+            <span style="color:var(--green)">Net Worth</span> = Cash balance + total value of all coin holdings
+          </div>
+          <div style="margin-bottom:0.5rem">
+            Rankings update in <span style="color:var(--yellow)">real-time</span> after every trade
+          </div>
+          <div style="margin-bottom:0.5rem">
+            Everyone starts with <span style="color:var(--yellow)">$10,000</span> in virtual cash
+          </div>
+          <div>
+            The only way to win is to <span style="color:var(--green)">buy low, sell high</span> — or create a coin that moons 🚀
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- AUTH MODAL -->
+<div id="auth-overlay" class="modal-overlay">
+  <div class="modal" style="position:relative">
+    <button class="modal-close" onclick="closeAuthModal()">✕</button>
+    <div class="modal-title">Sign in to compete</div>
+    <div class="tabs" style="margin-bottom:1.5rem">
+      <button class="tab auth-tab active" data-target="signin">Sign In</button>
+      <button class="tab auth-tab" data-target="signup">Create Account</button>
+    </div>
+    <div id="signin-form">
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" id="signin-email" class="form-input" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" id="signin-password" class="form-input" placeholder="••••••••">
+      </div>
+      <button class="btn btn-primary btn-block btn-lg"
+        onclick="signInEmail(document.getElementById('signin-email').value,document.getElementById('signin-password').value)">
+        Sign In
+      </button>
+      <button class="btn btn-ghost btn-sm btn-block" style="margin-top:0.75rem" onclick="signInGoogle()">🔑 Continue with Google</button>
+    </div>
+    <div id="signup-form" style="display:none">
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input type="text" id="signup-username" class="form-input" placeholder="satoshi69">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" id="signup-email" class="form-input" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" id="signup-password" class="form-input" placeholder="At least 6 characters">
+      </div>
+      <button class="btn btn-primary btn-block btn-lg"
+        onclick="signUp(document.getElementById('signup-email').value,document.getElementById('signup-password').value,document.getElementById('signup-username').value)">
+        Create Account
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script type="module" src="js/auth.js"></script>
+<script type="module" src="js/leaderboard.js"></script>
+</body>
+</html>

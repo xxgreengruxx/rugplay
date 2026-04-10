@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coin – Rugplay</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+
+<!-- ── NAV ───────────────────────────────────────────────── -->
+<nav class="nav">
+  <a class="nav-logo" href="index.html">
+    <span class="nav-logo-icon">📈</span>
+    Rugplay
+  </a>
+  <div class="nav-links">
+    <a class="nav-link" href="index.html">Market</a>
+    <a class="nav-link" href="create.html">Create</a>
+    <a class="nav-link" href="leaderboard.html">Leaderboard</a>
+    <a class="nav-link" href="profile.html">Profile</a>
+  </div>
+  <div class="nav-right">
+    <div class="nav-balance">Balance: <span id="nav-balance-val">—</span></div>
+    <div class="nav-user" id="nav-user-btn" style="display:none" onclick="location.href='profile.html'">
+      <span>👤</span><span id="nav-username">—</span>
+    </div>
+    <button class="btn btn-ghost btn-sm" id="nav-login-btn" onclick="openAuthModal()">Sign In</button>
+  </div>
+</nav>
+
+<!-- ── BREADCRUMB ──────────────────────────────────────────── -->
+<div style="background:var(--bg2);border-bottom:1px solid var(--border);padding:0.5rem 0">
+  <div class="container" style="font-size:0.75rem;color:var(--text-mute)">
+    <a href="index.html" style="color:var(--text-mute)">Market</a>
+    <span style="margin:0 0.4rem">›</span>
+    <span id="coin-symbol" style="color:var(--text-dim)">…</span>
+  </div>
+</div>
+
+<main class="container page">
+  <div class="two-col">
+
+    <!-- ── LEFT: Chart + Info ─────────────────────────────── -->
+    <div>
+
+      <!-- Coin Header -->
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.5rem;gap:1rem;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:1rem">
+          <div class="coin-avatar coin-avatar-lg" id="coin-avatar">…</div>
+          <div>
+            <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
+              <h1 id="coin-name" style="font-size:1.6rem">…</h1>
+              <span class="badge badge-gray" id="coin-symbol-badge">…</span>
+            </div>
+            <div style="display:flex;align-items:baseline;gap:0.75rem;margin-top:0.25rem">
+              <span id="coin-price" style="font-family:var(--sans);font-size:2rem;font-weight:800">—</span>
+              <span id="coin-change" style="font-size:0.9rem;font-weight:700">—</span>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
+          <div class="conn-status">
+            <div class="conn-dot"></div>
+            <span class="conn-text" style="font-size:0.7rem">CONNECTING</span>
+          </div>
+          <!-- Creator controls -->
+          <div id="creator-controls" style="display:none">
+            <button class="rug-btn" onclick="rugPull()">💀 RUG PULL</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Price Chart -->
+      <div class="card" style="margin-bottom:1.5rem;padding:1.5rem 1rem 1rem">
+        <div class="card-header" style="margin-bottom:1rem">
+          <span class="card-title">Price Chart</span>
+          <span style="font-size:0.72rem;color:var(--text-mute)">Real-time simulation</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="priceChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Coin Stats -->
+      <div class="card" style="margin-bottom:1.5rem">
+        <div class="card-header"><span class="card-title">Token Info</span></div>
+        <div class="three-col" style="gap:0">
+          <div style="padding:1rem;border-right:1px solid var(--border)">
+            <div class="stat-label">Market Cap</div>
+            <div style="font-family:var(--sans);font-size:1.1rem;font-weight:700;margin-top:0.25rem"
+                 id="coin-market-cap">—</div>
+          </div>
+          <div style="padding:1rem;border-right:1px solid var(--border)">
+            <div class="stat-label">Liquidity</div>
+            <div style="font-family:var(--sans);font-size:1.1rem;font-weight:700;margin-top:0.25rem;color:var(--blue)"
+                 id="coin-liquidity">—</div>
+          </div>
+          <div style="padding:1rem">
+            <div class="stat-label">Volume 24h</div>
+            <div style="font-family:var(--sans);font-size:1.1rem;font-weight:700;margin-top:0.25rem"
+                 id="coin-volume">—</div>
+          </div>
+          <div style="padding:1rem;border-right:1px solid var(--border);border-top:1px solid var(--border)">
+            <div class="stat-label">Total Supply</div>
+            <div style="font-size:0.9rem;margin-top:0.25rem;font-weight:700" id="coin-supply">—</div>
+          </div>
+          <div style="padding:1rem;border-right:1px solid var(--border);border-top:1px solid var(--border)">
+            <div class="stat-label">Creator</div>
+            <div style="font-size:0.85rem;margin-top:0.25rem;color:var(--green)" id="coin-creator">—</div>
+          </div>
+          <div style="padding:1rem;border-top:1px solid var(--border)">
+            <div class="stat-label">Launched</div>
+            <div style="font-size:0.85rem;margin-top:0.25rem;color:var(--text-dim)" id="coin-created">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Trade History -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Trade History</span>
+          <div class="dot"></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Trader</th>
+                <th>Amount</th>
+                <th>Price</th>
+                <th>Total</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="trade-history-body">
+              <tr><td colspan="6" style="text-align:center;padding:2rem">
+                <span class="spinner"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── RIGHT: Trade Panel ─────────────────────────────── -->
+    <div>
+
+      <!-- Trade Box -->
+      <div class="trade-panel" style="margin-bottom:1.5rem;position:sticky;top:70px">
+        <div class="trade-tabs">
+          <button class="trade-tab buy active" onclick="setTradeMode('buy')">BUY</button>
+          <button class="trade-tab sell" onclick="setTradeMode('sell')">SELL</button>
+        </div>
+        <div class="trade-body">
+
+          <div style="display:flex;justify-content:space-between;margin-bottom:1rem;font-size:0.78rem">
+            <span style="color:var(--text-mute)">Balance</span>
+            <span id="trade-balance" style="color:var(--yellow);font-weight:700">—</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" id="trade-amount-label">Amount (USD)</label>
+            <input type="number" id="trade-amount" class="form-input"
+                   placeholder="0.00" min="0" step="0.01"
+                   oninput="updateTradeSummary && updateTradeSummary()">
+          </div>
+
+          <div class="amount-presets">
+            <button class="preset-btn" onclick="setPreset(0.10)">10%</button>
+            <button class="preset-btn" onclick="setPreset(0.25)">25%</button>
+            <button class="preset-btn" onclick="setPreset(0.50)">50%</button>
+            <button class="preset-btn" onclick="setPreset(1.00)">MAX</button>
+          </div>
+
+          <div class="trade-summary">
+            <div class="trade-summary-row">
+              <span>You receive</span>
+              <span id="summary-units">—</span>
+            </div>
+            <div class="trade-summary-row">
+              <span>Price impact</span>
+              <span id="summary-impact">—</span>
+            </div>
+            <div class="trade-summary-row">
+              <span>Total</span>
+              <span id="summary-total">—</span>
+            </div>
+          </div>
+
+          <!-- Holdings info -->
+          <div style="background:var(--bg3);border-radius:var(--radius);padding:0.75rem;
+                      margin-bottom:1rem;font-size:0.75rem;color:var(--text-dim)"
+               id="sell-max" data-amount="0">
+            <div style="display:flex;justify-content:space-between">
+              <span>Your holdings</span>
+              <span id="holding-amount" style="color:var(--text)">—</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-top:0.25rem">
+              <span>Holdings value</span>
+              <span id="holding-value" style="color:var(--yellow)">—</span>
+            </div>
+          </div>
+
+          <button class="btn btn-outline-green btn-block btn-lg"
+                  id="trade-btn" onclick="executeTrade()">
+            BUY
+          </button>
+
+          <div style="font-size:0.68rem;color:var(--text-mute);text-align:center;margin-top:0.75rem">
+            ⚠️ This is a simulation. No real money involved.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<!-- ── AUTH MODAL ──────────────────────────────────────────── -->
+<div id="auth-overlay" class="modal-overlay">
+  <div class="modal" style="position:relative">
+    <button class="modal-close" onclick="closeAuthModal()">✕</button>
+    <div class="modal-title">Sign in to trade</div>
+    <div class="tabs" style="margin-bottom:1.5rem">
+      <button class="tab auth-tab active" data-target="signin">Sign In</button>
+      <button class="tab auth-tab" data-target="signup">Create Account</button>
+    </div>
+    <div id="signin-form">
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" id="signin-email" class="form-input" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" id="signin-password" class="form-input" placeholder="••••••••">
+      </div>
+      <button class="btn btn-primary btn-block btn-lg"
+        onclick="signInEmail(document.getElementById('signin-email').value,document.getElementById('signin-password').value)">
+        Sign In
+      </button>
+      <button class="btn btn-ghost btn-sm btn-block" style="margin-top:0.75rem" onclick="signInGoogle()">🔑 Continue with Google</button>
+    </div>
+    <div id="signup-form" style="display:none">
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input type="text" id="signup-username" class="form-input" placeholder="satoshi69">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" id="signup-email" class="form-input" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" id="signup-password" class="form-input" placeholder="At least 6 characters">
+        <div class="form-hint">You start with $10,000 🎉</div>
+      </div>
+      <button class="btn btn-primary btn-block btn-lg"
+        onclick="signUp(document.getElementById('signup-email').value,document.getElementById('signup-password').value,document.getElementById('signup-username').value)">
+        Create Account
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script type="module" src="js/auth.js"></script>
+<script type="module" src="js/trade.js"></script>
+
+<!-- Expose updateTradeSummary to inline onclick -->
+<script type="module">
+  import { updateTradeSummary } from './js/trade.js';
+  window.updateTradeSummary = updateTradeSummary;
+</script>
+
+</body>
+</html>

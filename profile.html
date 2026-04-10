@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile – Rugplay</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+
+<nav class="nav">
+  <a class="nav-logo" href="index.html"><span class="nav-logo-icon">📈</span>Rugplay</a>
+  <div class="nav-links">
+    <a class="nav-link" href="index.html">Market</a>
+    <a class="nav-link" href="create.html">Create</a>
+    <a class="nav-link" href="leaderboard.html">Leaderboard</a>
+    <a class="nav-link active" href="profile.html">Profile</a>
+  </div>
+  <div class="nav-right">
+    <div class="nav-balance">Balance: <span id="nav-balance-val">—</span></div>
+    <div class="nav-user" id="nav-user-btn" style="display:none" onclick="location.href='profile.html'">
+      <span>👤</span><span id="nav-username">—</span>
+    </div>
+    <button class="btn btn-ghost btn-sm" id="nav-login-btn" onclick="openAuthModal()">Sign In</button>
+  </div>
+</nav>
+
+<main class="container page">
+
+  <!-- Loading state -->
+  <div id="profile-loading" class="loading-screen">
+    <span class="spinner"></span>
+    <span>Loading profile…</span>
+  </div>
+
+  <!-- Not logged in -->
+  <div id="profile-no-user" style="display:none">
+    <div class="card" style="max-width:480px;margin:4rem auto;text-align:center;padding:3rem">
+      <div style="font-size:3rem;margin-bottom:1rem">👤</div>
+      <h2 style="margin-bottom:0.75rem">Sign in to view your profile</h2>
+      <p style="color:var(--text-mute);font-size:0.85rem;margin-bottom:1.5rem">
+        Track your holdings, trade history, and rank against other players.
+      </p>
+      <button class="btn btn-primary btn-lg" onclick="openAuthModal()">Sign In / Register</button>
+    </div>
+  </div>
+
+  <!-- Profile content -->
+  <div id="profile-content" style="display:none">
+
+    <!-- Profile header -->
+    <div class="profile-header">
+      <div class="profile-avatar" id="profile-avatar">??</div>
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
+          <div class="profile-name" id="profile-username">—</div>
+          <button id="profile-edit-btn" class="btn btn-ghost btn-sm" onclick="editUsername()" style="display:none">
+            ✎ Edit
+          </button>
+          <button class="btn btn-ghost btn-sm" onclick="signOut()" style="color:var(--red-dim)">
+            Sign Out
+          </button>
+        </div>
+        <div class="profile-meta" id="profile-joined">—</div>
+      </div>
+    </div>
+
+    <!-- Stats grid -->
+    <div class="stats-grid" style="margin-bottom:2rem">
+      <div class="stat-card">
+        <div class="stat-label">Cash Balance</div>
+        <div class="stat-value" id="profile-balance" style="color:var(--yellow)">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Net Worth</div>
+        <div class="stat-value" id="profile-net-worth">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Leaderboard Rank</div>
+        <div class="stat-value" id="profile-rank" style="color:var(--green)">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Trades</div>
+        <div class="stat-value" id="profile-trades">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Coins Created</div>
+        <div class="stat-value" id="profile-coins">—</div>
+      </div>
+    </div>
+
+    <!-- Tabs: Holdings / Trades / Created -->
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('holdings', this)">Holdings</button>
+      <button class="tab" onclick="showTab('trades', this)">Trade History</button>
+      <button class="tab" onclick="showTab('created', this)">Created Coins</button>
+    </div>
+
+    <!-- Holdings tab -->
+    <div id="tab-holdings" class="tab-panel active">
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Coin</th>
+                <th>Amount</th>
+                <th>Price</th>
+                <th>Value</th>
+                <th>24h Change</th>
+              </tr>
+            </thead>
+            <tbody id="holdings-body">
+              <tr><td colspan="5" style="text-align:center;padding:2rem">
+                <span class="spinner"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trades tab -->
+    <div id="tab-trades" class="tab-panel">
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Coin</th>
+                <th>Amount</th>
+                <th>Total</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="trades-body">
+              <tr><td colspan="5" style="text-align:center;padding:2rem">
+                <span class="spinner"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Created coins tab -->
+    <div id="tab-created" class="tab-panel">
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Coin</th>
+                <th>Symbol</th>
+                <th>Price</th>
+                <th>24h Change</th>
+                <th>Volume</th>
+                <th>Launched</th>
+              </tr>
+            </thead>
+            <tbody id="created-coins-body">
+              <tr><td colspan="6" style="text-align:center;padding:2rem">
+                <span class="spinner"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- AUTH MODAL -->
+<div id="auth-overlay" class="modal-overlay">
+  <div class="modal" style="position:relative">
+    <button class="modal-close" onclick="closeAuthModal()">✕</button>
+    <div class="modal-title">Sign in to Rugplay</div>
+    <div class="tabs" style="margin-bottom:1.5rem">
+      <button class="tab auth-tab active" data-target="signin">Sign In</button>
+      <button class="tab auth-tab" data-target="signup">Create Account</button>
+    </div>
+    <div id="signin-form">
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" id="signin-email" class="form-input" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" id="signin-password" class="form-input" placeholder="••••••••">
+      </div>
+      <button class="btn btn-primary btn-block btn-lg"
+        onclick="signInEmail(document.getElementById('signin-email').value,document.getElementById('signin-password').value)">
+        Sign In
+      </button>
+      <button class="btn btn-ghost btn-sm btn-block" style="margin-top:0.75rem" onclick="signInGoogle()">🔑 Continue with Google</button>
+    </div>
+    <div id="signup-form" style="display:none">
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input type="text" id="signup-username" class="form-input" placeholder="satoshi69">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" id="signup-email" class="form-input" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" id="signup-password" class="form-input" placeholder="At least 6 characters">
+        <div class="form-hint">You start with $10,000 🎉</div>
+      </div>
+      <button class="btn btn-primary btn-block btn-lg"
+        onclick="signUp(document.getElementById('signup-email').value,document.getElementById('signup-password').value,document.getElementById('signup-username').value)">
+        Create Account
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+// Tab switching (inline so no module needed)
+function showTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tabs .tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+
+<script type="module" src="js/auth.js"></script>
+<script type="module" src="js/profile.js"></script>
+</body>
+</html>

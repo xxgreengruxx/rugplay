@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Coin – Rugplay</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+
+<nav class="nav">
+  <a class="nav-logo" href="index.html"><span class="nav-logo-icon">📈</span>Rugplay</a>
+  <div class="nav-links">
+    <a class="nav-link" href="index.html">Market</a>
+    <a class="nav-link active" href="create.html">Create</a>
+    <a class="nav-link" href="leaderboard.html">Leaderboard</a>
+    <a class="nav-link" href="profile.html">Profile</a>
+  </div>
+  <div class="nav-right">
+    <div class="nav-balance">Balance: <span id="nav-balance-val">—</span></div>
+    <div class="nav-user" id="nav-user-btn" style="display:none" onclick="location.href='profile.html'">
+      <span>👤</span><span id="nav-username">—</span>
+    </div>
+    <button class="btn btn-ghost btn-sm" id="nav-login-btn" onclick="openAuthModal()">Sign In</button>
+  </div>
+</nav>
+
+<main class="container page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">🚀 Create a Coin</h1>
+      <div class="page-subtitle">Launch your own memecoin. Start with $10,000 virtual capital.</div>
+    </div>
+  </div>
+
+  <!-- Must be signed in -->
+  <div id="create-gate" style="display:none">
+    <div class="card" style="max-width:480px;margin:4rem auto;text-align:center;padding:3rem">
+      <div style="font-size:3rem;margin-bottom:1rem">🔒</div>
+      <h2 style="margin-bottom:0.75rem">Sign in to create coins</h2>
+      <p style="color:var(--text-mute);font-size:0.85rem;margin-bottom:1.5rem">
+        You need an account to launch your own memecoin.
+      </p>
+      <button class="btn btn-primary btn-lg" onclick="openAuthModal()">Sign In / Register</button>
+    </div>
+  </div>
+
+  <!-- Create Form -->
+  <div id="create-form-wrap" style="display:none">
+
+    <div class="notif-bar" style="max-width:900px">
+      💰 You have <strong id="creator-balance">—</strong> available.
+      Creating a coin costs $100 fee + your chosen liquidity deposit.
+    </div>
+
+    <div class="two-col" style="max-width:900px">
+
+      <!-- Form -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">Token Details</span></div>
+
+        <form id="create-coin-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Token Name *</label>
+              <input type="text" id="coin-name-input" class="form-input"
+                     placeholder="Doge But Better" maxlength="40" required>
+              <div class="form-hint">Max 40 characters</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Symbol *</label>
+              <input type="text" id="coin-symbol-input" class="form-input"
+                     placeholder="DBB" maxlength="6" style="text-transform:uppercase" required
+                     oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')">
+              <div class="form-hint">2–6 letters/numbers only</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Description (optional)</label>
+            <textarea id="coin-desc-input" class="form-textarea"
+                      placeholder="Describe your coin, its purpose, or meme lore…" maxlength="200"></textarea>
+            <div class="form-hint">Max 200 characters. Shown on the coin page.</div>
+          </div>
+
+          <div class="divider"></div>
+          <div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-mute);margin-bottom:1rem">
+            Liquidity Settings
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Initial Price (USD) *</label>
+              <input type="number" id="coin-price-input" class="form-input"
+                     placeholder="0.001" min="0.0001" step="0.0001" value="0.001" required>
+              <div class="form-hint">Starting price per token</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Liquidity Deposit (USD) *</label>
+              <input type="number" id="coin-liquidity-input" class="form-input"
+                     placeholder="500" min="500" step="100" value="500" required>
+              <div class="form-hint">Minimum $500. More = less slippage.</div>
+            </div>
+          </div>
+
+          <div style="background:var(--bg3);border-radius:var(--radius);padding:1rem;margin-bottom:1.25rem;font-size:0.8rem">
+            <div style="color:var(--text-mute);margin-bottom:0.75rem;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em">
+              Cost Breakdown
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:0.4rem">
+              <span style="color:var(--text-dim)">Platform fee</span>
+              <span id="cost-fee">—</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:0.4rem">
+              <span style="color:var(--text-dim)">Liquidity deposit</span>
+              <span id="cost-liquidity">—</span>
+            </div>
+            <div style="height:1px;background:var(--border);margin:0.5rem 0"></div>
+            <div style="display:flex;justify-content:space-between;font-weight:700">
+              <span>Total cost</span>
+              <span id="cost-total" style="color:var(--yellow)">—</span>
+            </div>
+          </div>
+
+          <div style="background:rgba(0,255,136,0.05);border:1px solid rgba(0,255,136,0.15);
+                      border-radius:var(--radius);padding:0.85rem;margin-bottom:1.25rem;font-size:0.78rem;color:var(--green)">
+            <strong>🎁 Creator Bonus:</strong> You receive 10% of the total supply (100M tokens) for free at launch.
+          </div>
+
+          <button type="submit" id="create-submit-btn" class="btn btn-primary btn-block btn-lg">
+            Launch Coin 🚀
+          </button>
+        </form>
+      </div>
+
+      <!-- Live Preview -->
+      <div>
+        <div class="card" style="position:sticky;top:70px">
+          <div class="card-header"><span class="card-title">Live Preview</span></div>
+
+          <!-- Simulated market card -->
+          <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem;margin-bottom:1.25rem">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem">
+              <div style="display:flex;align-items:center;gap:0.75rem">
+                <div class="coin-avatar" id="preview-initial">??</div>
+                <div>
+                  <div class="coin-name" id="preview-name">My Coin</div>
+                  <div class="coin-symbol" id="preview-symbol">COIN</div>
+                </div>
+              </div>
+              <span class="badge badge-green">+0.00%</span>
+            </div>
+            <div style="font-family:var(--sans);font-size:1.4rem;font-weight:700;color:var(--green)" id="preview-price">—</div>
+            <div style="font-size:0.72rem;color:var(--text-mute);margin-top:0.25rem">Initial price</div>
+          </div>
+
+          <!-- Stats -->
+          <div style="font-size:0.78rem">
+            <div style="display:flex;justify-content:space-between;padding:0.4rem 0;border-bottom:1px solid var(--border)">
+              <span style="color:var(--text-mute)">Market Cap</span>
+              <span id="preview-mcap">—</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:0.4rem 0;border-bottom:1px solid var(--border)">
+              <span style="color:var(--text-mute)">Total Supply</span>
+              <span id="preview-supply">1,000,000,000</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:0.4rem 0;border-bottom:1px solid var(--border)">
+              <span style="color:var(--text-mute)">Liquidity Pool</span>
+              <span id="preview-liq" style="color:var(--blue)">—</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:0.4rem 0">
+              <span style="color:var(--text-mute)">Your Allocation</span>
+              <span style="color:var(--green)">100,000,000 (10%)</span>
+            </div>
+          </div>
+
+          <div style="margin-top:1.25rem;padding:0.75rem;background:rgba(255,204,0,0.06);
+                      border:1px solid rgba(255,204,0,0.15);border-radius:var(--radius);
+                      font-size:0.75rem;color:var(--yellow)">
+            ⚠️ Higher liquidity means smaller price swings and more stable trading.
+            Low liquidity coins are easier to "rug" but harder to grow organically.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<!-- AUTH MODAL -->
+<div id="auth-overlay" class="modal-overlay">
+  <div class="modal" style="position:relative">
+    <button class="modal-close" onclick="closeAuthModal()">✕</button>
+    <div class="modal-title">Sign in to create</div>
+    <div class="tabs" style="margin-bottom:1.5rem">
+      <button class="tab auth-tab active" data-target="signin">Sign In</button>
+      <button class="tab auth-tab" data-target="signup">Create Account</button>
+    </div>
+    <div id="signin-form">
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" id="signin-email" class="form-input" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" id="signin-password" class="form-input" placeholder="••••••••">
+      </div>
+      <button class="btn btn-primary btn-block btn-lg"
+        onclick="signInEmail(document.getElementById('signin-email').value,document.getElementById('signin-password').value)">
+        Sign In
+      </button>
+      <button class="btn btn-ghost btn-sm btn-block" style="margin-top:0.75rem" onclick="signInGoogle()">🔑 Continue with Google</button>
+    </div>
+    <div id="signup-form" style="display:none">
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input type="text" id="signup-username" class="form-input" placeholder="satoshi69">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" id="signup-email" class="form-input" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" id="signup-password" class="form-input" placeholder="At least 6 characters">
+        <div class="form-hint">You start with $10,000 🎉</div>
+      </div>
+      <button class="btn btn-primary btn-block btn-lg"
+        onclick="signUp(document.getElementById('signup-email').value,document.getElementById('signup-password').value,document.getElementById('signup-username').value)">
+        Create Account
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script type="module" src="js/auth.js"></script>
+<script type="module" src="js/create.js"></script>
+</body>
+</html>

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rugplay – Crypto Trading Simulator</title>
+  <meta name="description" content="Paper-trade memecoins, create tokens, and compete on the leaderboard. No real money.">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+
+<!-- ── NAV ───────────────────────────────────────────────── -->
+<nav class="nav">
+  <a class="nav-logo" href="index.html">
+    <span class="nav-logo-icon">📈</span>
+    Rugplay
+  </a>
+  <div class="nav-links">
+    <a class="nav-link active" href="index.html">Market</a>
+    <a class="nav-link" href="create.html">Create</a>
+    <a class="nav-link" href="leaderboard.html">Leaderboard</a>
+    <a class="nav-link" href="profile.html">Profile</a>
+  </div>
+  <div class="nav-right">
+    <div class="nav-balance">
+      Balance: <span id="nav-balance-val">—</span>
+    </div>
+    <div class="nav-user" id="nav-user-btn" style="display:none"
+         onclick="location.href='profile.html'">
+      <span>👤</span>
+      <span id="nav-username">—</span>
+    </div>
+    <button class="btn btn-ghost btn-sm" id="nav-login-btn"
+            onclick="openAuthModal()">Sign In</button>
+  </div>
+</nav>
+
+<!-- ── TICKER ─────────────────────────────────────────────── -->
+<div class="ticker">
+  <div class="ticker-inner" id="ticker-inner">
+    <span class="ticker-item">
+      <span class="ticker-sym" style="color:var(--text-mute)">Loading market data…</span>
+    </span>
+  </div>
+</div>
+
+<!-- ── MAIN ───────────────────────────────────────────────── -->
+<main class="container page">
+
+  <!-- Hero / Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Total Coins</div>
+      <div class="stat-value" id="stat-total-coins">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">24h Volume</div>
+      <div class="stat-value" id="stat-total-volume">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Top Gainer</div>
+      <div class="stat-value" id="stat-top-gainer">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Active Traders</div>
+      <div class="stat-value" id="stat-active-users">—</div>
+    </div>
+  </div>
+
+  <!-- Filter row -->
+  <div class="filter-row">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="market-search" class="form-input search-input"
+             placeholder="Search coins…">
+    </div>
+    <select id="market-sort" class="form-select" style="max-width:180px">
+      <option value="market_cap">Market Cap</option>
+      <option value="price">Price</option>
+      <option value="price_change_24h">24h Change</option>
+      <option value="volume_24h">Volume</option>
+      <option value="created_at">Newest</option>
+    </select>
+    <div style="display:flex;gap:0.5rem;margin-left:auto">
+      <button class="btn btn-ghost btn-sm active" id="view-grid" title="Grid view">⊞</button>
+      <button class="btn btn-ghost btn-sm" id="view-table" title="Table view">☰</button>
+      <div class="conn-status" style="margin-left:0.5rem">
+        <div class="conn-dot"></div>
+        <span class="conn-text">CONNECTING</span>
+      </div>
+    </div>
+    <a href="create.html" class="btn btn-primary btn-sm">+ Create Coin</a>
+  </div>
+
+  <div style="font-size:0.75rem;color:var(--text-mute);margin-bottom:1.25rem"
+       id="coin-count">Loading…</div>
+
+  <!-- Grid View -->
+  <div id="market-grid-wrap">
+    <div class="market-grid" id="market-grid">
+      <!-- Skeleton cards -->
+      <div class="market-card">
+        <div class="skeleton" style="height:28px;width:60%;margin-bottom:0.75rem"></div>
+        <div class="skeleton" style="height:40px;margin-bottom:0.75rem"></div>
+        <div class="skeleton" style="height:20px;width:40%"></div>
+      </div>
+      <div class="market-card">
+        <div class="skeleton" style="height:28px;width:60%;margin-bottom:0.75rem"></div>
+        <div class="skeleton" style="height:40px;margin-bottom:0.75rem"></div>
+        <div class="skeleton" style="height:20px;width:40%"></div>
+      </div>
+      <div class="market-card">
+        <div class="skeleton" style="height:28px;width:60%;margin-bottom:0.75rem"></div>
+        <div class="skeleton" style="height:40px;margin-bottom:0.75rem"></div>
+        <div class="skeleton" style="height:20px;width:40%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table View -->
+  <div id="market-table-wrap" style="display:none">
+    <div class="card table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th data-col="name">Coin</th>
+            <th data-col="price">Price</th>
+            <th data-col="price_change_24h">24h %</th>
+            <th data-col="market_cap">Market Cap</th>
+            <th data-col="volume_24h">Volume 24h</th>
+            <th data-col="created_at">Launched</th>
+          </tr>
+        </thead>
+        <tbody id="market-table-body">
+          <tr><td colspan="7" style="text-align:center;padding:3rem">
+            <span class="spinner"></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<!-- ── AUTH MODAL ─────────────────────────────────────────── -->
+<div id="auth-overlay" class="modal-overlay">
+  <div class="modal" style="position:relative">
+    <button class="modal-close" onclick="closeAuthModal()">✕</button>
+    <div class="modal-title">Welcome to Rugplay</div>
+
+    <div class="tabs" style="margin-bottom:1.5rem">
+      <button class="tab auth-tab active" data-target="signin">Sign In</button>
+      <button class="tab auth-tab" data-target="signup">Create Account</button>
+    </div>
+
+    <!-- Sign In Form -->
+    <div id="signin-form">
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" id="signin-email" class="form-input" placeholder="you@example.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" id="signin-password" class="form-input" placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <button type="submit" form="signin-form-tag" class="btn btn-primary btn-block btn-lg"
+              onclick="event.preventDefault();signInEmail(document.getElementById('signin-email').value,document.getElementById('signin-password').value)">
+        Sign In
+      </button>
+      <div style="margin-top:1rem;text-align:center">
+        <button class="btn btn-ghost btn-sm btn-block" onclick="signInGoogle()">
+          <span>🔑</span> Continue with Google
+        </button>
+      </div>
+    </div>
+
+    <!-- Sign Up Form -->
+    <div id="signup-form" style="display:none">
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input type="text" id="signup-username" class="form-input" placeholder="satoshi69" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" id="signup-email" class="form-input" placeholder="you@example.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" id="signup-password" class="form-input" placeholder="At least 6 characters" autocomplete="new-password">
+        <div class="form-hint">You start with $10,000 in play money 🎉</div>
+      </div>
+      <button type="submit" form="signup-form-tag" class="btn btn-primary btn-block btn-lg"
+              onclick="event.preventDefault();signUp(document.getElementById('signup-email').value,document.getElementById('signup-password').value,document.getElementById('signup-username').value)">
+        Create Account
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── TOAST ──────────────────────────────────────────────── -->
+<div id="toast-container"></div>
+
+<!-- ── SCRIPTS ────────────────────────────────────────────── -->
+<script type="module" src="js/auth.js"></script>
+<script type="module" src="js/market.js"></script>
+
+</body>
+</html>
