@@ -5,8 +5,8 @@
 // ============================================================
 
 // ⚠️  FILL IN YOUR SUPABASE PROJECT DETAILS BELOW ⚠️
-const SUPABASE_URL      = 'https://YOUR_PROJECT.supabase.co';
-const SUPABASE_ANON_KEY = 'YOUR_ANON_KEY';
+const SUPABASE_URL      = 'https://ejqdzpcdqmrzodzyehgr.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVqcWR6cGNkcW1yem9kenllaGdyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU3NzA4NDMsImV4cCI6MjA5MTM0Njg0M30.nthvB_5jCAp0dZ9zC2iKN4H3l25opekcH1MUNZOjjrA';
 
 // Import Supabase from CDN (loaded in <script> tags before this module)
 const { createClient } = supabase;
